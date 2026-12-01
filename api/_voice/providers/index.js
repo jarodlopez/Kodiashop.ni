@@ -5,6 +5,7 @@ const { VoiceError } = require('../validation');
 // y agrégalo aquí. El frontend y el handler no cambian.
 const REGISTRY = {
   openai: () => require('./openai'),
+  'openai-audio': () => require('./openaiAudio'),
 };
 
 function getProvider() {
