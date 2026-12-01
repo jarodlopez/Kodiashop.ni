@@ -12,8 +12,8 @@
       "destination": "/admin/index.html"
     },
     {
-      "source": "/admin/studio",
-      "destination": "/admin/studio.html"
+      "source": "/admin/voz",
+      "destination": "/admin/voz.html"
     },
     {
       "source": "/checkout",
@@ -36,9 +36,16 @@
     "api/producto.js": {
       "includeFiles": "index.html"
     },
-    "api/studio-generate.js": {
+    "api/voice-generate.js": {
       "maxDuration": 60,
-      "includeFiles": "api/_studio/**"
+      "includeFiles": "api/_voice/**"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/admin/studio",
+      "destination": "/admin/voz",
+      "permanent": false
+    }
+  ]
 }
