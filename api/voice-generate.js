@@ -60,12 +60,12 @@ module.exports = async function handler(req, res) {
     try { out = await provider.synthesize({ text: input.text, voice: input.voice, instructions: buildInstructions(input) }); }
     catch (e) { await logGeneration({ ...base, status: 'error', error: e.code || 'unknown' }); throw e; }
 
-    await logGeneration({ ...base, status: 'ok', audioBytes: out.buffer.length });
+    await logGeneration({ ...base, status: 'ok', audioBytes: out.buffer.length, usage: out.usage || null });
 
     const body = {
       ok: true, audioBase64: out.buffer.toString('base64'), mime: out.mime, ext: out.ext,
       provider: provider.id, model: out.model, voice: input.voice, tone: input.tone, accent: input.accent, pace: input.pace,
-      chars, estSeconds, costEstimate, bytes: out.buffer.length,
+      chars, estSeconds, costEstimate, bytes: out.buffer.length, usage: out.usage || null,
     };
     remember(reqId, body);
     return res.status(200).json(body);
