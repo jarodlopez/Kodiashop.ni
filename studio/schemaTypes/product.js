@@ -12,12 +12,12 @@ export default defineType({
     defineField({name: 'discountEnds', title: 'La oferta termina', type: 'datetime'}),
     defineField({name: 'category', title: 'Categoría', type: 'string'}),
     defineField({
-      name: 'variants', title: 'Tallas e inventario', type: 'array',
-      description: 'Si no tiene tallas, usa ÚNICA. Inventario vacío = siempre disponible.',
+      name: 'variants', title: 'Variantes e inventario', type: 'array',
+      description: 'Color, capacidad, talla, etc. Si el producto no tiene variantes, usa ÚNICA. Inventario vacío = siempre disponible.',
       of: [defineArrayMember({
         type: 'object', name: 'variant',
         fields: [
-          defineField({name: 'size', title: 'Talla', type: 'string', initialValue: 'ÚNICA', validation: (r) => r.required()}),
+          defineField({name: 'size', title: 'Variante', type: 'string', initialValue: 'ÚNICA', validation: (r) => r.required()}),
           defineField({name: 'stock', title: 'Unidades', type: 'number', validation: (r) => r.min(0).integer()}),
         ],
         preview: {select: {title: 'size', subtitle: 'stock'}},
