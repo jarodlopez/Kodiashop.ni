@@ -1,4 +1,7 @@
-import {AddIcon, ImageIcon, PackageIcon, TagIcon} from '@sanity/icons'
+import {AddIcon} from '@sanity/icons/Add'
+import {ImageIcon} from '@sanity/icons/Image'
+import {PackageIcon} from '@sanity/icons/Package'
+import {TagIcon} from '@sanity/icons/Tag'
 import {IntentLink, useRouter} from 'sanity/router'
 
 const boton = {display: 'flex', alignItems: 'center', gap: 12, padding: '18px 16px', borderRadius: 14, font: '600 17px system-ui, sans-serif', textDecoration: 'none', cursor: 'pointer', width: '100%', boxSizing: 'border-box', textAlign: 'left'}
