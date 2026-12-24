@@ -50,7 +50,8 @@ export default defineConfig({
   releases: {enabled: false},
   scheduledPublishing: {enabled: false},
   // Sin comentarios ni menús extra en cada campo: menos iconos en el formulario.
-  document: {comments: {enabled: false}, unstable_fieldActions: () => []},
-  studio: {components: {layout: Estilo}},
+  document: {comments: {enabled: false}, unstable_fieldActions: () => [], newDocumentOptions: () => []},
+  // El editor estándar de Sanity queda oculto: todo se maneja desde "Productos".
+  studio: {components: {layout: Estilo, toolMenu: (props) => props.renderDefault({...props, tools: props.tools.filter((t) => t.name !== 'structure')})}},
   schema: {types: [product, category, banner]},
 })

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react'
 import {useClient} from 'sanity'
-import {useRouter} from 'sanity/router'
+import Otros from './Otros.jsx'
 import {aDocumento, aFormulario, key, validar, vacio} from './producto.js'
 
 const css = `
@@ -12,6 +12,8 @@ const css = `
 .kd h2{font-size:14px;margin:0}
 .kd .c{background:#fff;border:1px solid #e3e3e3;border-radius:14px;padding:14px;display:grid;gap:12px}
 .kd label{display:grid;gap:5px;font-size:13px;color:#4a4d50}
+.kd label.check{display:flex;align-items:center;gap:10px;font-size:15px}.kd label.check input{width:20px;height:20px}
+.kd button.del{color:#8e1f11;border-color:#f0b4ae}
 .kd input,.kd textarea{width:100%;font:16px system-ui,sans-serif;color:#1a1c1d;background:#fff;border:1px solid #c9cccf;border-radius:10px;padding:11px 12px}
 .kd input:focus,.kd textarea:focus{outline:2px solid #0B5CE6;border-color:transparent}
 .kd .row{display:flex;gap:10px}.kd .row>*{flex:1;min-width:0}
@@ -39,12 +41,13 @@ const css = `
 .kd .ok{background:#e8f6ee;border:1px solid #a8d8ba;color:#0c5132;border-radius:10px;padding:10px 12px}
 `
 
+export {css}
 const limpio = (id) => id.replace(/^drafts\./, '')
 
 export default function Tienda() {
   const base = useClient({apiVersion: '2025-02-19'})
   const client = base.withConfig({perspective: 'raw'})
-  const router = useRouter()
+  const [seccion, setSeccion] = useState('product')
   const [productos, setProductos] = useState(null)
   const [categorias, setCategorias] = useState([])
   const [edit, setEdit] = useState(null) // {id, base, f}
@@ -131,12 +134,36 @@ export default function Tienda() {
     </>
   )
 
+  const pestanas = (
+    <div className="chips">
+      {[['product', 'Productos'], ['category', 'Categorías'], ['banner', 'Banners']].map(([id, nombre]) => (
+        <button type="button" key={id} aria-pressed={seccion === id} onClick={() => { limpiar(); setSeccion(id) }}>{nombre}</button>
+      ))}
+    </div>
+  )
+
+  if (seccion !== 'product') return <Otros key={seccion} tipo={seccion} pestanas={pestanas} alCambiar={cargar} />
+
+  const eliminar = async () => {
+    if (!window.confirm(`¿Eliminar "${edit.f.title || 'este producto'}"? No se puede deshacer.`)) return
+    setEstado({ocupado: true, error: '', ok: ''})
+    try {
+      await client.transaction().delete(edit.id).delete(`drafts.${edit.id}`).commit()
+      await cargar()
+      setEdit(null)
+      setEstado({ocupado: false, error: '', ok: 'Producto eliminado.'})
+    } catch (e) {
+      setEstado({ocupado: false, ok: '', error: 'No se pudo eliminar: ' + e.message})
+    }
+  }
+
   if (!edit) {
     const lista = (productos || []).filter((p) => (p.doc.title || '').toLowerCase().includes(busca.toLowerCase()))
     return (
       <div className="kd">
         <style>{css}</style>
         <div className="w">
+          {pestanas}
           <div className="top"><h1>Productos</h1><button type="button" className="p" onClick={nuevo}>Agregar producto</button></div>
           {mensajes}
           <div className="c">
@@ -151,10 +178,6 @@ export default function Tienda() {
                 </button>
               ))}
             </div>
-          </div>
-          <div className="row">
-            <button type="button" onClick={() => router.navigateUrl({path: '/structure/category'})}>Categorías</button>
-            <button type="button" onClick={() => router.navigateUrl({path: '/structure/banner'})}>Banners</button>
           </div>
         </div>
       </div>
@@ -224,6 +247,17 @@ export default function Tienda() {
           <label>Código (SKU)<input value={f.sku} onChange={(e) => cambiar({sku: e.target.value})} /></label>
         </div>
 
+        <div className="c">
+          <label className="check"><input type="checkbox" checked={f.preorder} onChange={(e) => cambiar({preorder: e.target.checked})} />Es pre-orden</label>
+          {f.preorder && (
+            <div className="row">
+              <label>% de abono<input type="number" inputMode="numeric" value={f.preorderDeposit} onChange={(e) => cambiar({preorderDeposit: e.target.value})} /></label>
+              <label>Entrega<input value={f.preorderEta} onChange={(e) => cambiar({preorderEta: e.target.value})} placeholder="3 a 7 días" /></label>
+            </div>
+          )}
+        </div>
+
+        {edit.id && <button type="button" className="del" disabled={estado.ocupado} onClick={eliminar}>Eliminar producto</button>}
         {mensajes}
       </div>
       <div className="bar">
