@@ -639,7 +639,7 @@ const jdel = (k) => { try { localStorage.removeItem(k); } catch {} };
 const waLink = (t) => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 // Los productos vienen de Sanity (dataset público, sin claves).
 const SANITY = 'https://pguwdz6e.apicdn.sanity.io/v2025-02-19/data/query/production';
-const PRODUCT_FIELDS = '{"id":_id,title,price,discountPrice,discountEnds,category,sku,description,details,preorder,preorderDeposit,preorderEta,vendorId,variants,"createdAt":_createdAt,"images":images[].asset->url}';
+const PRODUCT_FIELDS = '{"id":_id,title,price,discountPrice,discountEnds,"category":coalesce(category->title,category),sku,description,details,preorder,preorderDeposit,preorderEta,vendorId,variants,"createdAt":_createdAt,"images":images[].asset->url}';
 async function loadProducts() {
   const q = `*[_type == "product" && defined(title)]${PRODUCT_FIELDS}`;
   const r = await fetch(`${SANITY}?perspective=published&query=${encodeURIComponent(q)}`);
@@ -649,6 +649,22 @@ async function loadProducts() {
 function toProduct({ variants, images, ...p }) {
   const v = (variants || []).filter((x) => x.size);
   return { ...p, images: (images || []).filter(Boolean), sizes: v.map((x) => x.size), stockBySizes: Object.fromEntries(v.map((x) => [x.size, x.stock])) };
+}
+// Banners y categorías de Sanity. Mientras no haya ninguno, se siguen usando los de Firestore.
+async function loadContent() {
+  const q = '{"banners":*[_type=="banner" && active!=false]|order(order asc){placement,title,subtitle,cta,"image":image.asset->url,"categoryTarget":category->title},"categories":*[_type=="category"]|order(order asc){title,"cover":cover.asset->url}}';
+  const r = await fetch(`${SANITY}?perspective=published&query=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error('Sanity ' + r.status);
+  return (await r.json()).result;
+}
+function mergeContent(D, c) {
+  if (!c) return D;
+  const hero = c.banners.filter((b) => b.image && b.placement !== 'popup');
+  const pop = c.banners.filter((b) => b.image && b.placement === 'popup');
+  if (hero.length) D.s = { ...D.s, heroSlides: hero };
+  if (pop.length) D.b = pop.map((b) => ({ ...b, active: true, ctaText: b.cta }));
+  if (c.categories.length) D.s = { ...D.s, categories: c.categories.map((x) => x.title), categoryCovers: Object.fromEntries(c.categories.filter((x) => x.cover).map((x) => [x.title, x.cover])) };
+  return D;
 }
 // Las imágenes de Sanity se piden ya redimensionadas. Las de ImgBB (banners) pasan por wsrv.nl (WebP + tamaño ajustado). Si falla, se usa la original.
 const img = (u, w) => {
@@ -1393,8 +1409,10 @@ function init() {
     safe(db.collection('settings').doc('store').get()),
     safe(db.collection('discountCodes').get()),
     safe(db.collection('popupBanners').get()),
-  ]).then(([ps, st, cs, bs]) => {
+    safe(loadContent()),
+  ]).then(([ps, st, cs, bs, content]) => {
     const D = { p: ps, s: st && st.exists ? st.data() : {}, c: cs ? cs.docs.map((d) => d.data()) : [], b: bs ? bs.docs.map((d) => ({ id: d.id, ...d.data() })) : [] };
+    mergeContent(D, content);
     const fresh = JSON.stringify(D);
     try { jset(K.data, { t: Date.now(), d: D }); } catch {}
     if (!hadCache || fresh !== cached) apply(D);

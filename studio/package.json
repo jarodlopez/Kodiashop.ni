@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": { "dev": "sanity dev", "build": "sanity build" },
   "dependencies": {
+    "@sanity/locale-es-es": "latest",
     "react": "^19",
     "react-dom": "^19",
     "sanity": "latest",

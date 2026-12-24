@@ -18,7 +18,7 @@ async function loadHtml(host) {
 }
 
 async function loadProduct(id) {
-  const q = '*[_type == "product" && _id == $id][0]{title,price,discountPrice,category,sku,description,"images":images[].asset->url,variants}';
+  const q = '*[_type == "product" && _id == $id][0]{title,price,discountPrice,"category":coalesce(category->title,category),sku,description,"images":images[].asset->url,variants}';
   const url = `https://pguwdz6e.apicdn.sanity.io/v2025-02-19/data/query/production?perspective=published&query=${encodeURIComponent(q)}&%24id=${encodeURIComponent(JSON.stringify(id))}`;
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2000);
   try {
