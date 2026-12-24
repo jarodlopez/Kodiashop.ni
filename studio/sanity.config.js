@@ -2,14 +2,13 @@ import {createElement} from 'react'
 import {buildLegacyTheme, defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {esESLocale} from '@sanity/locale-es-es'
-import {HomeIcon} from '@sanity/icons/Home'
 import {ImageIcon} from '@sanity/icons/Image'
 import {PackageIcon} from '@sanity/icons/Package'
 import {TagIcon} from '@sanity/icons/Tag'
 import product from './schemaTypes/product.js'
 import category from './schemaTypes/category.js'
 import banner from './schemaTypes/banner.js'
-import Inicio from './components/Inicio.jsx'
+import Tienda from './components/Tienda.jsx'
 import Estilo from './components/Estilo.jsx'
 
 // Colores de Kodiashop
@@ -44,8 +43,8 @@ export default defineConfig({
     }),
     esESLocale(),
   ],
-  // "Inicio" va primero: es la pantalla que se abre al entrar.
-  tools: (prev) => [{name: 'inicio', title: 'Inicio', icon: HomeIcon, component: Inicio}, ...prev],
+  // "Productos" va primero: es la pantalla que se abre al entrar.
+  tools: (prev) => [{name: 'tienda', title: 'Productos', icon: PackageIcon, component: Tienda}, ...prev],
   // Funciones que un negocio pequeño no necesita
   tasks: {enabled: false},
   releases: {enabled: false},
