@@ -10,6 +10,7 @@ import product from './schemaTypes/product.js'
 import category from './schemaTypes/category.js'
 import banner from './schemaTypes/banner.js'
 import Inicio from './components/Inicio.jsx'
+import Estilo from './components/Estilo.jsx'
 
 // Colores de Kodiashop
 const theme = buildLegacyTheme({
@@ -49,5 +50,8 @@ export default defineConfig({
   tasks: {enabled: false},
   releases: {enabled: false},
   scheduledPublishing: {enabled: false},
+  // Sin comentarios ni menús extra en cada campo: menos iconos en el formulario.
+  document: {comments: {enabled: false}, unstable_fieldActions: () => []},
+  studio: {components: {layout: Estilo}},
   schema: {types: [product, category, banner]},
 })
