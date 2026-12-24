@@ -2,7 +2,7 @@
   "name": "kodiashop-studio",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "sanity dev", "build": "sanity build" },
+  "scripts": { "dev": "sanity dev", "build": "sanity build && node pwa.js" },
   "dependencies": {
     "@sanity/locale-es-es": "latest",
     "react": "^19",
