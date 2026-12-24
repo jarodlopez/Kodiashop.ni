@@ -1,0 +1,12 @@
+{
+  "name": "kodiashop-studio",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "sanity dev", "build": "sanity build" },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "sanity": "latest",
+    "styled-components": "^6"
+  }
+}

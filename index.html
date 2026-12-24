@@ -617,7 +617,7 @@ const shipTxt = (n) => (n > 0 ? fmt(n) : 'Gratis');
 //   'whatsapp' = el pedido se arma aquí y se coordina por WhatsApp (no usa servidor ni claves)
 //   'order'    = crea el pedido en el sistema y cobra por transferencia (requiere /api/order y /api/payment)
 const CHECKOUT = 'whatsapp';
-const K = { data: 'kodia_data', form: 'kodia_form', cart: 'kodia_cart', pend: 'kodia_pending_order', code: 'kodia_code', popup: 'kodia_popup' };
+const K = { data: 'kodia_data_v2', form: 'kodia_form', cart: 'kodia_cart', pend: 'kodia_pending_order', code: 'kodia_code', popup: 'kodia_popup' };
 
 /* ============ DIAGNÓSTICO (solo con /?debug=1) ============ */
 const dbg = (m) => {
@@ -637,8 +637,22 @@ const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const jdel = (k) => { try { localStorage.removeItem(k); } catch {} };
 const waLink = (t) => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
-// Las imágenes de ImgBB pasan por wsrv.nl (WebP + tamaño ajustado). Si falla, se usa la original.
+// Los productos vienen de Sanity (dataset público, sin claves).
+const SANITY = 'https://pguwdz6e.apicdn.sanity.io/v2025-02-19/data/query/production';
+const PRODUCT_FIELDS = '{"id":_id,title,price,discountPrice,discountEnds,category,sku,description,details,preorder,preorderDeposit,preorderEta,vendorId,variants,"createdAt":_createdAt,"images":images[].asset->url}';
+async function loadProducts() {
+  const q = `*[_type == "product" && defined(title)]${PRODUCT_FIELDS}`;
+  const r = await fetch(`${SANITY}?perspective=published&query=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error('Sanity ' + r.status);
+  return (await r.json()).result.map(toProduct);
+}
+function toProduct({ variants, images, ...p }) {
+  const v = (variants || []).filter((x) => x.size);
+  return { ...p, images: (images || []).filter(Boolean), sizes: v.map((x) => x.size), stockBySizes: Object.fromEntries(v.map((x) => [x.size, x.stock])) };
+}
+// Las imágenes de Sanity se piden ya redimensionadas. Las de ImgBB (banners) pasan por wsrv.nl (WebP + tamaño ajustado). Si falla, se usa la original.
 const img = (u, w) => {
+  if (typeof u === 'string' && u.startsWith('https://cdn.sanity.io/')) return `${u}?w=${w <= 500 ? 480 : w <= 900 ? 800 : 1200}&fit=max&auto=format&q=78`;
   if (!u || typeof u !== 'string' || !/^https?:\/\/i\.ibb\.co\//i.test(u)) return u || '';
   const b = w <= 500 ? 480 : w <= 900 ? 800 : 1200;
   return `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//i, ''))}&w=${b}&output=webp&q=78&we`;
@@ -1375,12 +1389,12 @@ function init() {
   let hadCache = false, cached = '';
   try { const C = jget(K.data, null); if (C && C.d && C.d.p && C.d.p.length && Date.now() - (C.t || 0) < 864e5) { cached = JSON.stringify(C.d); apply(C.d); hadCache = true; } } catch { hadCache = false; }
   Promise.all([
-    db.collection('products').get(),
+    loadProducts(),
     safe(db.collection('settings').doc('store').get()),
     safe(db.collection('discountCodes').get()),
     safe(db.collection('popupBanners').get()),
   ]).then(([ps, st, cs, bs]) => {
-    const D = { p: ps.docs.map((d) => ({ id: d.id, ...d.data() })), s: st && st.exists ? st.data() : {}, c: cs ? cs.docs.map((d) => d.data()) : [], b: bs ? bs.docs.map((d) => ({ id: d.id, ...d.data() })) : [] };
+    const D = { p: ps, s: st && st.exists ? st.data() : {}, c: cs ? cs.docs.map((d) => d.data()) : [], b: bs ? bs.docs.map((d) => ({ id: d.id, ...d.data() })) : [] };
     const fresh = JSON.stringify(D);
     try { jset(K.data, { t: Date.now(), d: D }); } catch {}
     if (!hadCache || fresh !== cached) apply(D);

@@ -1,11 +1,10 @@
 // Sirve /producto/:id con las etiquetas Open Graph del producto (foto, título, precio, descripción),
 // para que WhatsApp, Facebook, Instagram, Telegram e iMessage muestren una vista previa real.
 // Devuelve el mismo index.html de la tienda con el <head> personalizado. Si algo falla
-// (producto inexistente, Firestore caído), devuelve el index.html normal: la tienda nunca se rompe.
+// (producto inexistente, Sanity caído), devuelve el index.html normal: la tienda nunca se rompe.
 import fs from 'fs';
 import path from 'path';
 
-const PROJECT = 'kodiashop-5f927';
 const GENERIC_DESC = 'Envíos a toda Nicaragua. Paga por transferencia y confirma por WhatsApp.';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -13,32 +12,22 @@ const fmt = (n) => 'C$ ' + Number(n || 0).toLocaleString('es-NI');
 const SMALL = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'para', 'y', 'o', 'en', 'un', 'una', 'por', 'al', 'sin']);
 const nice = (t) => { t = String(t || ''); return /[a-záéíóúñ]/.test(t) ? t : t.toLowerCase().split(' ').map((w, i) => /\d/.test(w) || (w.length <= 3 && !SMALL.has(w)) ? w.toUpperCase() : (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' '); };
 
-// Firestore REST devuelve {campo: {stringValue|integerValue|...}}; esto lo convierte a valores normales.
-function plain(v) {
-  if (!v) return null;
-  if ('stringValue' in v) return v.stringValue;
-  if ('integerValue' in v) return Number(v.integerValue);
-  if ('doubleValue' in v) return Number(v.doubleValue);
-  if ('booleanValue' in v) return v.booleanValue;
-  if ('arrayValue' in v) return (v.arrayValue.values || []).map(plain);
-  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, plain(x)]));
-  return null;
-}
-
 async function loadHtml(host) {
   try { return fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8'); }
   catch { const r = await fetch(`https://${host}/index.html`); if (!r.ok) throw new Error('index.html no disponible'); return r.text(); }
 }
 
-async function loadProduct(id, apiKey) {
-  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/products/${encodeURIComponent(id)}${apiKey ? `?key=${apiKey}` : ''}`;
+async function loadProduct(id) {
+  const q = '*[_type == "product" && _id == $id][0]{title,price,discountPrice,category,sku,description,"images":images[].asset->url,variants}';
+  const url = `https://pguwdz6e.apicdn.sanity.io/v2025-02-19/data/query/production?perspective=published&query=${encodeURIComponent(q)}&%24id=${encodeURIComponent(JSON.stringify(id))}`;
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2000);
   try {
     const r = await fetch(url, { signal: ctl.signal });
-    if (r.status === 404) return 'NOT_FOUND';   // el producto realmente no existe
     if (!r.ok) return null;                      // error temporal: se sirve la página normal
-    const doc = await r.json();
-    return Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, plain(v)]));
+    const p = (await r.json()).result;
+    if (!p) return 'NOT_FOUND';                  // el producto realmente no existe
+    const v = (p.variants || []).filter((x) => x.size);
+    return { ...p, sizes: v.map((x) => x.size), stockBySizes: Object.fromEntries(v.map((x) => [x.size, x.stock])) };
   } finally { clearTimeout(t); }
 }
 
@@ -132,8 +121,7 @@ export default async function handler(req, res) {
     if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) {
       out = notFoundPage(html); status = 404;   // id inválido
     } else {
-      const apiKey = (html.match(/apiKey:\s*'([^']+)'/) || [])[1];
-      const p = await loadProduct(id, apiKey);
+      const p = await loadProduct(id);
       if (p === 'NOT_FOUND') { out = notFoundPage(html); status = 404; }
       else if (p && p.title) { out = personalize(html, p, id, `https://${host}`); cache = 'public, s-maxage=300, stale-while-revalidate=3600'; }
     }
